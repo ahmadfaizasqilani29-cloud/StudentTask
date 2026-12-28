@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudentTask — Pengelola Tugas Mahasiswa</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#1f2430; --muted:#6b7280;
+    --line:#e5e7eb; --primary:#4f46e5; --primary-dark:#4338ca;
+    --danger:#dc2626; --danger-bg:#fef2f2;
+    --high:#dc2626; --high-bg:#fee2e2;
+    --medium:#d97706; --medium-bg:#fef3c7;
+    --low:#059669; --low-bg:#d1fae5;
+    --done:#9ca3af; --radius:14px;
+    --shadow:0 1px 3px rgba(16,24,40,.08), 0 4px 16px rgba(16,24,40,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:linear-gradient(180deg,#eef2ff 0,var(--bg) 220px);
+    color:var(--ink); line-height:1.5; min-height:100vh;
+  }
+  .container{max-width:880px;margin:0 auto;padding:24px 16px 64px}
+
+  /* ===== Header ===== */
+  header.top{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px}
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{
+    width:52px;height:52px;border-radius:14px;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--primary),#7c3aed);
+    display:flex;align-items:center;justify-content:center;color:#fff;
+    box-shadow:var(--shadow);
+  }
+  .logo svg{width:28px;height:28px}
+  h1{font-size:28px;margin:0;line-height:1.15}
+  .subtitle{color:var(--muted);margin:2px 0 0;font-size:14px}
+  .stats{display:flex;gap:10px;flex-wrap:wrap}
+  .stat{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:10px 16px;text-align:center;min-width:92px;box-shadow:var(--shadow);
+  }
+  .stat .num{font-size:22px;font-weight:700;line-height:1.1}
+  .stat .lbl{font-size:12px;color:var(--muted)}
+  .stat.danger .num{color:var(--danger)}
+
+  /* ===== Card umum ===== */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:20px}
+  .card h2{font-size:17px;margin:0 0 14px;display:flex;align-items:center;gap:8px}
+  .card h2 .badge-edit{
+    font-size:12px;font-weight:600;color:#fff;background:var(--medium);
+    padding:2px 10px;border-radius:999px;display:none;
+  }
+  body.editing .card h2 .badge-edit{display:inline-block}
+
+  /* ===== Formulir ===== */
+  form#taskForm{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field.full{grid-column:1 / -1}
+  label{font-size:13px;font-weight:600;color:#374151}
+  label .req{color:var(--danger)}
+  input[type="text"],input[type="date"],select{
+    width:100%;padding:10px 12px;font-size:15px;color:var(--ink);
+    border:1px solid var(--line);border-radius:10px;background:#fff;
+    outline:none;transition:border-color .15s, box-shadow .15s;
+  }
+  input:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,.18)}
+  input.invalid{border-color:var(--danger);box-shadow:0 0 0 3px rgba(220,38,38,.15)}
+  .error-text{color:var(--danger);font-size:13px;display:none;margin-top:2px}
+  .error-text.show{display:block}
+  .form-actions{grid-column:1 / -1;display:flex;gap:10px;flex-wrap:wrap}
+  button{font-family:inherit;cursor:pointer}
+  .btn{
+    border:1px solid transparent;border-radius:10px;padding:10px 18px;
+    font-size:14px;font-weight:600;transition:background .15s,transform .05s;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--primary);color:#fff}
+  .btn-primary:hover{background:var(--primary-dark)}
+  .btn-secondary{background:#fff;border-color:var(--line);color:var(--ink)}
+  .btn-secondary:hover{background:#f9fafb}
+  .btn-danger{background:#fff;border-color:#fecaca;color:var(--danger)}
+  .btn-danger:hover{background:var(--danger-bg)}
+  .btn-done{background:#ecfdf5;border-color:#a7f3d0;color:#047857}
+  .btn-done:hover{background:#d1fae5}
+  .btn-small{padding:7px 13px;font-size:13px;border-radius:9px}
+  #cancelEditBtn{display:none}
+  body.editing #cancelEditBtn{display:inline-block}
+
+  /* ===== Toolbar filter ===== */
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  .toolbar h2{margin:0}
+  .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .filters .group-label{font-size:13px;font-weight:600;color:var(--muted);margin-right:2px}
+  .chip{
+    border:1px solid var(--line);background:#fff;color:var(--ink);
+    padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600;
+    transition:all .15s;
+  }
+  .chip:hover{border-color:var(--primary);color:var(--primary)}
+  .chip.active{background:var(--primary);border-color:var(--primary);color:#fff}
+  #specificDateWrap{display:none;align-items:center;gap:6px}
+  #specificDateWrap.show{display:flex}
+  #specificDate{padding:7px 10px;font-size:13px;width:auto}
+  .result-info{font-size:13px;color:var(--muted);margin:12px 0 0}
+
+  /* ===== Daftar tugas ===== */
+  .task-list{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+  .task{
+    display:flex;gap:14px;align-items:flex-start;
+    border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;background:#fff;box-shadow:var(--shadow);
+  }
+  .task.overdue{border-left:5px solid var(--danger)}
+  .task.done{opacity:.75;background:#f9fafb}
+  .task .check{flex:0 0 auto;margin-top:3px}
+  .task input[type="checkbox"]{width:20px;height:20px;accent-color:var(--primary);cursor:pointer}
+  .task-body{flex:1 1 auto;min-width:0}
+  .task-title{font-weight:700;font-size:16px;margin:0;word-break:break-word}
+  .task.done .task-title{text-decoration:line-through;color:var(--done)}
+  .task-meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:5px;font-size:13px;color:var(--muted)}
+  .task-meta .due.overdue-text{color:var(--danger);font-weight:700}
+  .task-meta .due.today-text{color:var(--medium);font-weight:700}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .tag{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
+  .tag-course{background:#eef2ff;color:var(--primary-dark)}
+  .tag-priority-tinggi{background:var(--high-bg);color:var(--high)}
+  .tag-priority-sedang{background:var(--medium-bg);color:var(--medium)}
+  .tag-priority-rendah{background:var(--low-bg);color:var(--low)}
+  .tag-status-selesai{background:#e5e7eb;color:#4b5563}
+  .tag-status-belum{background:#fff;border:1px solid var(--line);color:var(--muted)}
+  .task-actions{flex:0 0 auto;display:flex;flex-direction:column;gap:8px}
+
+  .empty{
+    text-align:center;color:var(--muted);padding:36px 16px;
+    border:1.5px dashed var(--line);border-radius:var(--radius);background:#fbfcfe;
+  }
+  .empty .big{font-size:34px;margin-bottom:6px}
+  .empty p{margin:2px 0}
+
+  /* ===== Modal konfirmasi hapus ===== */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(17,24,39,.55);
+    display:none;align-items:center;justify-content:center;padding:16px;z-index:50;
+  }
+  .modal-overlay.show{display:flex}
+  .modal{background:#fff;border-radius:var(--radius);max-width:400px;width:100%;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .modal h3{margin:0 0 8px;font-size:18px}
+  .modal p{margin:0 0 20px;color:var(--muted);font-size:14px;word-break:break-word}
+  .modal .modal-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+
+  /* ===== Toast ===== */
+  .toast{
+    position:fixed;left:50%;bottom:24px;transform:translate(-50%,80px);
+    background:#111827;color:#fff;padding:12px 20px;border-radius:12px;
+    font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.3);
+    opacity:0;pointer-events:none;transition:all .3s;z-index:60;max-width:90vw;text-align:center;
+  }
+  .toast.show{transform:translate(-50%,0);opacity:1}
+
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:8px}
+
+  /* ===== Responsif ===== */
+  @media (max-width:640px){
+    h1{font-size:24px}
+    .container{padding:18px 12px 56px}
+    .card{padding:16px}
+    form#taskForm{grid-template-columns:1fr}
+    .task{flex-wrap:wrap}
+    .task-actions{flex-direction:row;flex-wrap:wrap;width:100%}
+    .task-actions .btn{flex:1}
+    .stats{width:100%}
+    .stat{flex:1}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ===== HEADER ===== -->
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      </div>
+      <div>
+        <h1>StudentTask</h1>
+        <p class="subtitle">Kelola tugas kuliah dan kegiatan akademikmu</p>
+      </div>
+    </div>
+    <div class="stats" aria-label="Ringkasan tugas">
+      <div class="stat"><div class="num" id="statActive">0</div><div class="lbl">Belum Selesai</div></div>
+      <div class="stat"><div class="num" id="statDone">0</div><div class="lbl">Selesai</div></div>
+      <div class="stat danger"><div class="num" id="statOverdue">0</div><div class="lbl">Terlambat</div></div>
+    </div>
+  </header>
+
+  <!-- ===== FORM TAMBAH / EDIT ===== -->
+  <section class="card">
+    <h2><span id="formTitle">Tambah Tugas Baru</span><span class="badge-edit">Mode Edit</span></h2>
+    <form id="taskForm" novalidate>
+      <div class="field full">
+        <label for="taskName">Nama Tugas <span class="req">*</span></label>
+        <input type="text" id="taskName" placeholder="Contoh: Tugas Makalah Bab 3" autocomplete="off">
+        <div class="error-text" id="nameError">Nama tugas wajib diisi.</div>
+      </div>
+      <div class="field">
+        <label for="taskCourse">Mata Kuliah <span class="req">*</span></label>
+        <input type="text" id="taskCourse" placeholder="Contoh: Algoritma dan Pemrograman" autocomplete="off">
+        <div class="error-text" id="courseError">Mata kuliah wajib diisi.</div>
+      </div>
+      <div class="field">
+        <label for="taskPriority">Prioritas</label>
+        <select id="taskPriority">
+          <option value="rendah">Rendah</option>
+          <option value="sedang" selected>Sedang</option>
+          <option value="tinggi">Tinggi</option>
+        </select>
+      </div>
+      <div class="field full">
+        <label for="taskDeadline">Tanggal Deadline <span class="req">*</span></label>
+        <input type="date" id="taskDeadline">
+        <div class="error-text" id="deadlineError">Tanggal deadline wajib diisi.</div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="submitBtn">+ Tambah Tugas</button>
+        <button type="button" class="btn btn-secondary" id="cancelEditBtn">Batal Edit</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ===== FILTER + DAFTAR ===== -->
+  <section class="card">
+    <div class="toolbar">
+      <h2>Daftar Tugas</h2>
+      <div class="filters" role="group" aria-label="Filter berdasarkan tanggal">
+        <span class="group-label">Filter tanggal:</span>
+        <button type="button" class="chip active" data-filter="semua">Semua</button>
+        <button type="button" class="chip" data-filter="hari-ini">Hari Ini</button>
+        <button type="button" class="chip" data-filter="minggu-ini">Minggu Ini</button>
+        <button type="button" class="chip" data-filter="terlambat">Terlambat</button>
+        <button type="button" class="chip" data-filter="tanggal">Tanggal Tertentu</button>
+        <span id="specificDateWrap">
+          <input type="date" id="specificDate" aria-label="Pilih tanggal tertentu">
+        </span>
+      </div>
+    </div>
+    <p class="result-info" id="resultInfo"></p>
+    <div class="task-list" id="taskList"></div>
+    <div class="empty" id="emptyState" style="display:none;margin-top:16px">
+      <div class="big" aria-hidden="true">📋</div>
+      <p><strong id="emptyTitle">Belum ada tugas</strong></p>
+      <p id="emptyText">Tambahkan tugas pertamamu lewat formulir di atas.</p>
+    </div>
+  </section>
+
+  <footer>Data tersimpan otomatis di browser ini (localStorage) dan tidak hilang saat halaman di-refresh.</footer>
+</div>
+
+<!-- ===== MODAL KONFIRMASI HAPUS ===== -->
+<div class="modal-overlay" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+  <div class="modal">
+    <h3 id="deleteModalTitle">Hapus Tugas?</h3>
+    <p id="deleteModalText">Tugas ini akan dihapus secara permanen.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" id="cancelDeleteBtn">Batal</button>
+      <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Ya, Hapus</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= Konstanta & State ================= */
+  var STORAGE_KEY = "studenttask_tasks";
+  var PRIORITAS_LABEL = { rendah:"Rendah", sedang:"Sedang", tinggi:"Tinggi" };
+  var PRIORITAS_URUT = { tinggi:0, sedang:1, rendah:2 };
+
+  var tasks = loadTasks();
+  var activeFilter = "semua";   // semua | hari-ini | minggu-ini | terlambat | tanggal
+  var specificDate = "";        // nilai YYYY-MM-DD untuk filter tanggal tertentu
+  var editingId = null;         // id tugas yang sedang diedit, null = mode tambah
+  var deleteTargetId = null;    // id tugas yang menunggu konfirmasi hapus
+
+  /* ================= Elemen DOM ================= */
+  var form        = document.getElementById("taskForm");
+  var inputName   = document.getElementById("taskName");
+  var inputCourse = document.getElementById("taskCourse");
+  var inputDate   = document.getElementById("taskDeadline");
+  var inputPrio   = document.getElementById("taskPriority");
+  var submitBtn   = document.getElementById("submitBtn");
+  var formTitle   = document.getElementById("formTitle");
+  var cancelBtn   = document.getElementById("cancelEditBtn");
+  var taskListEl  = document.getElementById("taskList");
+  var emptyEl     = document.getElementById("emptyState");
+  var emptyTitle  = document.getElementById("emptyTitle");
+  var emptyText   = document.getElementById("emptyText");
+  var resultInfo  = document.getElementById("resultInfo");
+  var statActive  = document.getElementById("statActive");
+  var statDone    = document.getElementById("statDone");
+  var statOverdue = document.getElementById("statOverdue");
+  var specificWrap= document.getElementById("specificDateWrap");
+  var specificDateInput = document.getElementById("specificDate");
+  var modal       = document.getElementById("deleteModal");
+  var modalText   = document.getElementById("deleteModalText");
+  var toastEl     = document.getElementById("toast");
+  var toastTimer  = null;
+
+  /* ================= Penyimpanan (localStorage) ================= */
+  function loadTasks(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return [];
+      var parsed = JSON.parse(raw);
+      if(!Array.isArray(parsed)) return [];
+      return parsed.filter(function(t){
+        return t && typeof t.id === "string" && typeof t.name === "string";
+      });
+    }catch(e){
+      return [];
+    }
+  }
+  function saveTasks(){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    }catch(e){
+      showToast("Gagal menyimpan data di browser ini.");
+    }
+  }
+
+  /* ================= Utilitas tanggal ================= */
+  function todayStr(){
+    var d = new Date();
+    var m = String(d.getMonth()+1).padStart(2,"0");
+    var day = String(d.getDate()).padStart(2,"0");
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+  function parseLocalDate(str){
+    // "YYYY-MM-DD" -> Date lokal (tengah malam), hindari geser zona waktu UTC
+    var p = str.split("-");
+    return new Date(Number(p[0]), Number(p[1])-1, Number(p[2]));
+  }
+  function formatDateID(str){
+    var namaHari = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+    var namaBulan = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+    var d = parseLocalDate(str);
+    return namaHari[d.getDay()] + ", " + d.getDate() + " " + namaBulan[d.getMonth()] + " " + d.getFullYear();
+  }
+  function isOverdue(task){
+    return !task.done && task.deadline < todayStr();
+  }
+  function endOfWeekStr(){
+    // Minggu = akhir pekan (Senin s/d Minggu)
+    var d = new Date(); d.setHours(0,0,0,0);
+    var day = d.getDay();                 // 0=Minggu ... 6=Sabtu
+    var diffToSunday = day === 0 ? 0 : 7 - day;
+    d.setDate(d.getDate() + diffToSunday);
+    var m = String(d.getMonth()+1).padStart(2,"0");
+    var dd = String(d.getDate()).padStart(2,"0");
+    return d.getFullYear() + "-" + m + "-" + dd;
+  }
+  function escapeHTML(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+    });
+  }
+
+  /* ================= Toast ================= */
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2600);
+  }
+
+  /* ================= Validasi formulir ================= */
+  function setError(inputEl, errorId, hasError){
+    inputEl.classList.toggle("invalid", hasError);
+    document.getElementById(errorId).classList.toggle("show", hasError);
+    return !hasError;
+  }
+  function validateForm(){
+    var ok = true;
+    ok = setError(inputName,   "nameError",     inputName.value.trim() === "") && ok;
+    ok = setError(inputCourse, "courseError",   inputCourse.value.trim() === "") && ok;
+    ok = setError(inputDate,   "deadlineError", inputDate.value === "") && ok;
+    return ok;
+  }
+  function clearErrors(){
+    setError(inputName, "nameError", false);
+    setError(inputCourse, "courseError", false);
+    setError(inputDate, "deadlineError", false);
+  }
+  [inputName, inputCourse, inputDate].forEach(function(el){
+    el.addEventListener("input", function(){ clearErrors(); });
+  });
+
+  /* ================= Tambah & Edit ================= */
+  function resetForm(){
+    form.reset();
+    inputPrio.value = "sedang";
+    editingId = null;
+    document.body.classList.remove("editing");
+    formTitle.textContent = "Tambah Tugas Baru";
+    submitBtn.textContent = "+ Tambah Tugas";
+    clearErrors();
+  }
+
+  form.addEventListener("submit", function(e){
+    e.preventDefault();
+    if(!validateForm()){
+      showToast("Mohon lengkapi kolom yang wajib diisi (*).");
+      return;
+    }
+    var data = {
+      name: inputName.value.trim(),
+      course: inputCourse.value.trim(),
+      deadline: inputDate.value,
+      priority: inputPrio.value
+    };
+    if(editingId){
+      var idx = tasks.findIndex(function(t){ return t.id === editingId; });
+      if(idx >= 0){
+        tasks[idx].name = data.name;
+        tasks[idx].course = data.course;
+        tasks[idx].deadline = data.deadline;
+        tasks[idx].priority = data.priority;
+        showToast("Tugas berhasil diperbarui.");
+      }
+    } else {
+      tasks.push({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2,8),
+        name: data.name,
+        course: data.course,
+        deadline: data.deadline,
+        priority: data.priority,
+        done: false,
+        createdAt: new Date().toISOString()
+      });
+      showToast("Tugas baru berhasil ditambahkan.");
+    }
+    saveTasks();
+    resetForm();
+    render();
+  });
+
+  cancelBtn.addEventListener("click", function(){
+    resetForm();
+    inputName.focus();
+  });
+
+  function startEdit(id){
+    var t = tasks.find(function(x){ return x.id === id; });
+    if(!t) return;
+    editingId = id;
+    inputName.value = t.name;
+    inputCourse.value = t.course;
+    inputDate.value = t.deadline;
+    inputPrio.value = t.priority;
+    document.body.classList.add("editing");
+    formTitle.textContent = "Edit Tugas";
+    submitBtn.textContent = "Simpan Perubahan";
+    clearErrors();
+    form.scrollIntoView({ behavior:"smooth", block:"start" });
+    inputName.focus();
+  }
+
+  /* ================= Hapus (dengan konfirmasi) ================= */
+  function openDeleteModal(id){
+    var t = tasks.find(function(x){ return x.id === id; });
+    if(!t) return;
+    deleteTargetId = id;
+    modalText.textContent = 'Tugas "' + t.name + '" akan dihapus secara permanen.';
+    modal.classList.add("show");
+    document.getElementById("cancelDeleteBtn").focus();
+  }
+  function closeDeleteModal(){
+    deleteTargetId = null;
+    modal.classList.remove("show");
+  }
+  document.getElementById("cancelDeleteBtn").addEventListener("click", closeDeleteModal);
+  modal.addEventListener("click", function(e){
+    if(e.target === modal) closeDeleteModal();
+  });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && modal.classList.contains("show")) closeDeleteModal();
+  });
+  document.getElementById("confirmDeleteBtn").addEventListener("click", function(){
+    if(!deleteTargetId) return;
+    tasks = tasks.filter(function(t){ return t.id !== deleteTargetId; });
+    if(editingId === deleteTargetId) resetForm();
+    saveTasks();
+    closeDeleteModal();
+    render();
+    showToast("Tugas berhasil dihapus.");
+  });
+
+  /* ================= Tandai selesai ================= */
+  function toggleDone(id, done){
+    var t = tasks.find(function(x){ return x.id === id; });
+    if(!t) return;
+    t.done = !!done;
+    saveTasks();
+    render();
+    showToast(done ? "Tugas ditandai selesai. Kerja bagus!" : "Tugas ditandai belum selesai.");
+  }
+
+  /* ================= Filter tanggal ================= */
+  function matchesFilter(task){
+    var today = todayStr();
+    switch(activeFilter){
+      case "hari-ini":
+        return task.deadline === today;
+      case "minggu-ini":
+        return task.deadline >= today && task.deadline <= endOfWeekStr();
+      case "terlambat":
+        return isOverdue(task);
+      case "tanggal":
+        if(!specificDate) return true; // belum memilih tanggal -> tampilkan semua
+        return task.deadline === specificDate;
+      default:
+        return true; // semua
+    }
+  }
+  function filterLabel(){
+    switch(activeFilter){
+      case "hari-ini": return "deadline hari ini (" + formatDateID(todayStr()) + ")";
+      case "minggu-ini": return "deadline minggu ini";
+      case "terlambat": return "yang terlambat";
+      case "tanggal": return specificDate ? "deadline " + formatDateID(specificDate) : "semua tanggal";
+      default: return "semua tugas";
+    }
+  }
+
+  document.querySelectorAll(".chip").forEach(function(chip){
+    chip.addEventListener("click", function(){
+      document.querySelectorAll(".chip").forEach(function(c){ c.classList.remove("active"); });
+      chip.classList.add("active");
+      activeFilter = chip.getAttribute("data-filter");
+      specificWrap.classList.toggle("show", activeFilter === "tanggal");
+      render();
+    });
+  });
+  specificDateInput.addEventListener("change", function(){
+    specificDate = specificDateInput.value;
+    render();
+  });
+
+  /* ================= Rendering ================= */
+  function sortTasks(list){
+    return list.slice().sort(function(a,b){
+      if(a.done !== b.done) return a.done ? 1 : -1;                 // belum selesai lebih dulu
+      if(a.deadline !== b.deadline) return a.deadline < b.deadline ? -1 : 1;
+      var pa = PRIORITAS_URUT[a.priority] ?? 1;
+      var pb = PRIORITAS_URUT[b.priority] ?? 1;
+      if(pa !== pb) return pa - pb;
+      return (a.createdAt || "").localeCompare(b.createdAt || "");
+    });
+  }
+
+  function renderStats(){
+    var active = 0, done = 0, overdue = 0;
+    tasks.forEach(function(t){
+      if(t.done) done++; else active++;
+      if(isOverdue(t)) overdue++;
+    });
+    statActive.textContent = active;
+    statDone.textContent = done;
+    statOverdue.textContent = overdue;
+  }
+
+  function render(){
+    renderStats();
+    var filtered = sortTasks(tasks.filter(matchesFilter));
+    taskListEl.innerHTML = "";
+
+    if(tasks.length === 0){
+      emptyEl.style.display = "block";
+      emptyTitle.textContent = "Belum ada tugas";
+      emptyText.textContent = "Tambahkan tugas pertamamu lewat formulir di atas.";
+      resultInfo.textContent = "";
+    } else if(filtered.length === 0){
+      emptyEl.style.display = "block";
+      emptyTitle.textContent = "Tidak ada tugas yang cocok";
+      emptyText.textContent = "Tidak ada tugas untuk filter: " + filterLabel() + ". Coba filter lain, misalnya \"Semua\".";
+      resultInfo.textContent = "Menampilkan 0 dari " + tasks.length + " tugas (" + filterLabel() + ").";
+    } else {
+      emptyEl.style.display = "none";
+      resultInfo.textContent = "Menampilkan " + filtered.length + " dari " + tasks.length + " tugas (" + filterLabel() + ").";
+    }
+
+    var today = todayStr();
+    filtered.forEach(function(t){
+      var overdue = isOverdue(t);
+      var isToday = t.deadline === today;
+
+      var el = document.createElement("div");
+      el.className = "task" + (t.done ? " done" : "") + (overdue ? " overdue" : "");
+      el.setAttribute("data-id", t.id);
+
+      var dueClass = t.done ? "" : (overdue ? "overdue-text" : (isToday ? "today-text" : ""));
+      var dueSuffix = t.done ? "" : (overdue ? " — Terlambat!" : (isToday ? " — Hari ini!" : ""));
+
+      el.innerHTML =
+        '<div class="check">' +
+          '<input type="checkbox" data-action="toggle" aria-label="Tandai selesai">' +
+        '</div>' +
+        '<div class="task-body">' +
+          '<p class="task-title">' + escapeHTML(t.name) + '</p>' +
+          '<div class="task-meta">' +
+            '<span>📚 ' + escapeHTML(t.course) + '</span>' +
+            '<span class="due ' + dueClass + '">⏰ ' + escapeHTML(formatDateID(t.deadline)) + escapeHTML(dueSuffix) + '</span>' +
+          '</div>' +
+          '<div class="tags">' +
+            '<span class="tag tag-course">' + escapeHTML(t.course) + '</span>' +
+            '<span class="tag tag-priority-' + escapeHTML(t.priority) + '">Prioritas ' + escapeHTML(PRIORITAS_LABEL[t.priority] || t.priority) + '</span>' +
+            (t.done
+              ? '<span class="tag tag-status-selesai">✓ Selesai</span>'
+              : '<span class="tag tag-status-belum">Belum selesai</span>') +
+          '</div>' +
+        '</div>' +
+        '<div class="task-actions">' +
+          '<button type="button" class="btn btn-done btn-small" data-action="toggle-text">' + (t.done ? "↩ Belum Selesai" : "✓ Selesai") + '</button>' +
+          '<button type="button" class="btn btn-secondary btn-small" data-action="edit">✏️ Edit</button>' +
+          '<button type="button" class="btn btn-danger btn-small" data-action="delete">🗑 Hapus</button>' +
+        '</div>';
+
+      el.querySelector('input[type="checkbox"]').checked = !!t.done;
+      taskListEl.appendChild(el);
+    });
+  }
+
+  /* Event delegation untuk aksi pada kartu tugas */
+  taskListEl.addEventListener("click", function(e){
+    var btn = e.target.closest("[data-action]");
+    if(!btn) return;
+    var card = btn.closest(".task");
+    if(!card) return;
+    var id = card.getAttribute("data-id");
+    var action = btn.getAttribute("data-action");
+    if(action === "edit") startEdit(id);
+    else if(action === "delete") openDeleteModal(id);
+    else if(action === "toggle-text"){
+      var t = tasks.find(function(x){ return x.id === id; });
+      if(t) toggleDone(id, !t.done);
+    }
+  });
+  taskListEl.addEventListener("change", function(e){
+    var cb = e.target.closest('input[type="checkbox"][data-action="toggle"]');
+    if(!cb) return;
+    var card = cb.closest(".task");
+    if(!card) return;
+    toggleDone(card.getAttribute("data-id"), cb.checked);
+  });
+
+  /* ================= Inisialisasi ================= */
+  render();
+})();
+</script>
+</body>
+</html>
