@@ -1,0 +1,157 @@
+{
+  "total": 30,
+  "pass": 30,
+  "fail": 0,
+  "results": [
+    {
+      "fitur": "Tampilan awal (keadaan kosong)",
+      "status": "PASS",
+      "detail": "pesan kosong tampil=True, jumlah kartu=0"
+    },
+    {
+      "fitur": "Tambah tugas (prioritas Tinggi, deadline hari ini)",
+      "status": "PASS",
+      "detail": "daftar=['Tugas Makalah Bab 3']"
+    },
+    {
+      "fitur": "Label 'Hari ini' pada tugas deadline hari ini",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "fitur": "Tambah total 5 tugas",
+      "status": "PASS",
+      "detail": "jumlah kartu=5"
+    },
+    {
+      "fitur": "Urutan berdasarkan deadline terdekat",
+      "status": "PASS",
+      "detail": "pertama=Laporan Praktikum Fisika"
+    },
+    {
+      "fitur": "Statistik header (Aktif/Selesai/Terlambat)",
+      "status": "PASS",
+      "detail": "stats=('5', '0', '1')"
+    },
+    {
+      "fitur": "Validasi: form kosong ditolak + pesan error tampil",
+      "status": "PASS",
+      "detail": "errorTampil=True, kartu tetap=5"
+    },
+    {
+      "fitur": "Validasi: hanya nama diisi -> tetap ditolak",
+      "status": "PASS",
+      "detail": "kartu tetap=5, errorMatkul=True"
+    },
+    {
+      "fitur": "Edit: formulir terisi data lama",
+      "status": "PASS",
+      "detail": "judulForm=Edit Tugas, isiNama=Latihan Soal Kalkulus"
+    },
+    {
+      "fitur": "Edit: perubahan tersimpan",
+      "status": "PASS",
+      "detail": "kartuBaru=1, teks=Latihan Soal Kalkulus Bab 2 (Revisi)\n\n📚 Kalkulus II\n⏰ Rabu, 30 Desember 2026\nKalkulus II\nPrioritas Tinggi\nBelum selesai\n"
+    },
+    {
+      "fitur": "Edit: mode edit berakhir setelah simpan",
+      "status": "PASS",
+      "detail": "tombol=+ Tambah Tugas"
+    },
+    {
+      "fitur": "Tandai selesai via checkbox (coret + statistik)",
+      "status": "PASS",
+      "detail": "class=task done, stats Selesai/Terlambat=('1', '0')"
+    },
+    {
+      "fitur": "Batalkan selesai via tombol",
+      "status": "PASS",
+      "detail": "class=task overdue"
+    },
+    {
+      "fitur": "Tandai selesai via tombol 'Selesai'",
+      "status": "PASS",
+      "detail": "class=task done"
+    },
+    {
+      "fitur": "Filter 'Hari Ini'",
+      "status": "PASS",
+      "detail": "hasil=['Tugas Makalah Bab 3']"
+    },
+    {
+      "fitur": "Filter 'Terlambat'",
+      "status": "PASS",
+      "detail": "hasil=['Laporan Praktikum Fisika']"
+    },
+    {
+      "fitur": "Filter 'Minggu Ini'",
+      "status": "PASS",
+      "detail": "hasil=['Latihan Soal Kalkulus Bab 2 (Revisi)', 'Presentasi Kelompok', 'Tugas Makalah Bab 3']"
+    },
+    {
+      "fitur": "Filter 'Tanggal Tertentu': kolom tanggal muncul",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "fitur": "Filter tanggal tertentu (+2 hari)",
+      "status": "PASS",
+      "detail": "hasil=['Latihan Soal Kalkulus Bab 2 (Revisi)']"
+    },
+    {
+      "fitur": "Filter tanggal tanpa hasil -> pesan kosong informatif",
+      "status": "PASS",
+      "detail": "info=Menampilkan 0 dari 5 tugas (deadline Rabu, 27 Januari 2027)."
+    },
+    {
+      "fitur": "Filter 'Semua' menampilkan kembali 5 tugas",
+      "status": "PASS",
+      "detail": "jumlah=5"
+    },
+    {
+      "fitur": "Hapus: modal konfirmasi muncul berisi nama tugas",
+      "status": "PASS",
+      "detail": "teksModal=Tugas \"Tugas Jauh Sekali\" akan dihapus secara permanen."
+    },
+    {
+      "fitur": "Hapus: klik Batal -> tugas tetap ada",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "fitur": "Hapus: klik 'Ya, Hapus' -> tugas hilang",
+      "status": "PASS",
+      "detail": "sisa kartu=4"
+    },
+    {
+      "fitur": "Data tersimpan di localStorage",
+      "status": "PASS",
+      "detail": "panjangData=730 karakter"
+    },
+    {
+      "fitur": "Persistensi: data tetap ada setelah refresh",
+      "status": "PASS",
+      "detail": "sebelum=['Laporan Praktikum Fisika', 'Latihan Soal Kalkulus Bab 2 (Revisi)', 'Presentasi Kelompok', 'Tugas Makalah Bab 3'] sesudah=['Laporan Praktikum Fisika', 'Latihan Soal Kalkulus Bab 2 (Revisi)', 'Presentasi Kelompok', 'Tugas Makalah Bab 3']"
+    },
+    {
+      "fitur": "Persistensi: status 'selesai' ikut bertahan",
+      "status": "PASS",
+      "detail": "class=task done"
+    },
+    {
+      "fitur": "Keamanan XSS: tag berbahaya ditampilkan sebagai teks",
+      "status": "PASS",
+      "detail": "kartu=1, elemenImgBerbahaya=0, dialog=[]"
+    },
+    {
+      "fitur": "Responsif mobile (390px): tidak ada scroll horizontal",
+      "status": "PASS",
+      "detail": "selisih overflow=0px"
+    },
+    {
+      "fitur": "Tidak ada error JavaScript di konsol",
+      "status": "PASS",
+      "detail": "error=[]"
+    }
+  ]
+}
